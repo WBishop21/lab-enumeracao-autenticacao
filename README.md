@@ -86,7 +86,7 @@ Usuários enumerados no alvo:
 
 **Teste negativo prévio:** Tentativa proposital com credencial inválida (`admin` / `admin`) antes do ataque.
 
-(images/ftp_tentativa_falha.png)
+![Teste negativo prévio](images/ftp_tentativa_falha.png)
 
 **Execução de Brute Force com Medusa:**
 Comando utilizado:
