@@ -8,7 +8,7 @@ Demonstração da execução prática em ambiente de laboratório isolado, abran
 - **Virtualizador:** Oracle VirtualBox
 - **Host atacante:** VM com Kali Linux (`10.1.1.21`) 
 - **Host alvo:** VM com Metasploitable 2 (`10.1.1.22`)
-- **Diretório de trabalho e wordlists:** `~/Documents` (com editor `nano`) 
+- **Diretório de trabalho e wordlists:** `~/Documents`
 
 ## 1. Reconhecimento e Enumeração
 ### 1.1 Varredura de Portas e Serviços (Nmap)
@@ -86,15 +86,16 @@ Usuários enumerados no alvo:
 
 **Teste negativo prévio:** Tentativa proposital com credencial inválida (`admin` / `admin`) antes do ataque.
 
-![Teste negativo prévio](images/ftp_tentativa_falha.png)
+![Teste Negativo FTP](images/ftp_tentativa_falha.png)
 
 **Execução de Brute Force com Medusa:**
+
 Comando utilizado:
 ```bash
 medusa -h 10.1.1.22 -U ftp_users.txt -P ftp_passwd.txt -M ftp
 ```
 
-![[Pasted image 20261120184420.png]]
+![Brute Force com Medusa FTP](images/medusa_ftp.png)
 
 Detalhamento:
 - `-h 10.1.1.22`: Define o endereço IP do host alvo.
@@ -132,7 +133,8 @@ Saída relevante:
 
 **Validação pós-ataque:** Teste de acesso FTP utilizando `msfadmin` / `msfadmin`.
 
-![[Pasted image 20261120175505.png]]
+![Teste Positivo FTP](images/ftp_tentativa_sucesso.png)
+
 ## 3. Cenário 2 — Password Spraying em SMB (Portas 139/445)
 **Criando as Wordlists:**
 - Usuários (`smb_users.txt`): `admin`, `root`, `msfadmin`, `backup`, `ftp`, `user`.
@@ -140,11 +142,12 @@ Saída relevante:
 
 **Teste negativo prévio:** Tentativa proposital com credencial inválida (`msfadmin` / `root`) antes do ataque.
 
-![[Pasted image 20261122145129.png]]
+![Teste Negativo SMB](images/smb_tentativa_falha.png)
 
-**Limitações do Medusa:** Considerando o conceito do password spraying, a ferramenta não possui opção nativa para esta execução. Logo, foi utilizado um laço `for` em Bash para ler a wordlist de senhas e distribuir as senha para cada usuário da wordlist de usuários.
+**Limitações do Medusa:** Considerando o conceito do password spraying, a ferramenta não possui opção nativa para esta execução. Logo, foi utilizado um laço `for` em Bash para ler a wordlist de senhas e distribuir as senhas para cada usuário da wordlist de usuários.
 
 **Execução de Password Spraying com Medusa:**
+
 Comando utilizado:
 ```bash
 for senha in $(cat smb_spray_pass.txt); do
@@ -152,7 +155,7 @@ for senha in $(cat smb_spray_pass.txt); do
 done
 ```
 
-![[Pasted image 20261128081608.png]]
+![Password Spraying For Medusa SMB](images/medusa_for_smb.png)
 
 Detalhamento:
 - `for senha in $(cat smb_spray_pass.txt); do ... done`: Percorre cada senha do arquivo `smb_spray_pass.txt` e executa o `medusa` uma senha por vez contra todos os usuários da lista.
@@ -193,7 +196,8 @@ Medusa v2.3 [http://www.foofus.net] (C) JoMo-Kun / Foofus Networks <jmk@foofus.n
 
 **Validação pós-ataque:** Teste de acesso SMB utilizando `msfadmin` / `msfadmin`.
 
-![[Pasted image 20261122152229.png]]
+![Teste Positivo SMB](images/smb_tentativa_sucesso.png)
+
 ## 4. Cenário 3 — Ataque a Formulário Web / DVWA (Porta 80)
 **Criando as Wordlists:**
 - Usuários (`web_users.txt`): `root`, `msfadmin`, `backup`, `ftp`, `admin`.
@@ -201,25 +205,27 @@ Medusa v2.3 [http://www.foofus.net] (C) JoMo-Kun / Foofus Networks <jmk@foofus.n
 
 **Teste negativo prévio:** Tentativa proposital com credencial inválida (`admin` / `admin`) antes do ataque.
 
-![[Pasted image 20261126170209.png]]
-![[Pasted image 20261120190827.png]]
+![Teste Negativo WEB](images/web_tentativa_falha.png)
+
+![Teste negativo WEB2](images/web_falha_login.png)
 
 **Inspeção HTTP:** Verificação via `F12` (`Network` / `Request`) identificando o método `POST` em `/dvwa/login.php` e os parâmetros enviados (`username`, `password` e `Login=Login`).
 
-![[Pasted image 20261120193050.png]]
+![Inspecionar WEB](images/web_inspetor.png)
 
 **Limitações do Medusa:**
-Inicialmente houve tentativa de Brute Force com `Medusa` para o acesso Web. Contudo, devido a versão utilizada os módulos `HTTP` e `WEB-FORM` não possuem opções que atendam as especificações da página alvo.
+Inicialmente houve tentativa de Brute Force com Medusa para o acesso Web. Contudo, devido a versão utilizada, os módulos `HTTP` e `WEB-FORM` não possuem opções que atendam as especificações da página alvo.
 
 Essa limitação resultava em falsos positivos, de forma que todo conjunto de usuário e senha retornava `SUCCESS`.
 
 **Execução de Brute Force com Hydra:**
+
 Comando utilizado:
 ```bash
 hydra -L web_users.txt -P web_passwd.txt 10.1.1.22 http-post-form "/dvwa/login.php:username=^USER^&password=^PASS^&Login=Login:Login failed"
 ```
 
-![[Pasted image 20261128073408.png]]
+![Brute Force com Hydra](images/hydra_web.png)
 
 Detalhamento:
 - `-L web_users.txt`: Indica o arquivo de lista de usuários.
@@ -242,8 +248,9 @@ Hydra (https://github.com/vanhauser-thc/thc-hydra) finished at 2026-11-28 05:28:
 
 **Validação pós-ataque:** Teste de acesso Web utilizando `admin` / `password`
 
-![[Pasted image 20261126165838.png]]
-![[Pasted image 20261126165856.png]]
+![Teste Positivo WEB](images/web_tentativa_sucesso.png)
+
+![Teste Positivo WEB2](images/web_sucesso_login.png)
 
 ## Resumo dos Resultados
 
